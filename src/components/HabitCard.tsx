@@ -145,6 +145,7 @@ export default function HabitCard({ habit, counts, weeks, onLog, onSet, onUpdate
           <ContributionGrid
             values={values}
             color={habit.color}
+            outlineColor={habit.outline_color || undefined}
             weeks={weeks}
             weekAchieved={weekAchieved}
             onDayClick={openDayEditor}

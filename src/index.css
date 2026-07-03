@@ -147,7 +147,7 @@ button.icon.danger:hover { color: #f85149; border-color: #f85149; }
 
 /* weekly "super block": outline merges across consecutive achieved weeks */
 .grid-week.wk-hit {
-  border-color: var(--habit-color, var(--accent));
+  border-color: var(--outline-color, var(--habit-color, var(--accent)));
 }
 .grid-week.wk-start {
   border-left-width: 2px;
@@ -270,6 +270,15 @@ button.mini.secondary {
   cursor: pointer;
 }
 .swatch.selected { border-color: var(--text); }
+.outline-swatches .hint { margin-right: 4px; }
+.swatch-auto {
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  border: 1px dashed var(--border) !important;
+}
+.swatch-auto.selected { border: 2px solid var(--text) !important; color: var(--text); }
 .swatches input[type='color'] {
   width: 32px;
   height: 32px;

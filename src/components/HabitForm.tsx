@@ -7,6 +7,7 @@ export interface HabitFormData {
   name: string;
   kind: 'habit' | 'counter';
   color: string;
+  outline_color: string; // '' = same as color
   unit: string;
   daily_goal: number;
   weekly_target: number;
@@ -28,6 +29,7 @@ export default function HabitForm({ initial, defaultKind, onSave, onCancel }: Pr
     initial ? (initial.kind === 'counter' ? 'counter' : 'habit') : defaultKind ?? 'habit',
   );
   const [color, setColor] = useState(initial?.color ?? SWATCHES[0]);
+  const [outlineColor, setOutlineColor] = useState(initial?.outline_color ?? '');
   const [unit, setUnit] = useState(initial?.unit ?? '');
   const [dailyGoal, setDailyGoal] = useState(initial?.daily_goal ?? 1);
   const [weeklyTarget, setWeeklyTarget] = useState(initial?.weekly_target ?? 7);
@@ -44,6 +46,7 @@ export default function HabitForm({ initial, defaultKind, onSave, onCancel }: Pr
         name: name.trim(),
         kind,
         color,
+        outline_color: outlineColor,
         unit: unit.trim(),
         daily_goal: dailyGoal,
         weekly_target: weeklyTarget,
@@ -137,6 +140,35 @@ export default function HabitForm({ initial, defaultKind, onSave, onCancel }: Pr
           title="Custom color"
         />
       </div>
+      {kind === 'habit' && (
+        <div className="swatches outline-swatches">
+          <span className="hint">Weekly outline</span>
+          <button
+            type="button"
+            className={`swatch swatch-auto${outlineColor === '' ? ' selected' : ''}`}
+            onClick={() => setOutlineColor('')}
+            title="Same as base color"
+          >
+            auto
+          </button>
+          {SWATCHES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`swatch${c === outlineColor ? ' selected' : ''}`}
+              style={{ background: c }}
+              onClick={() => setOutlineColor(c)}
+              aria-label={`outline color ${c}`}
+            />
+          ))}
+          <input
+            type="color"
+            value={outlineColor || color}
+            onChange={(e) => setOutlineColor(e.target.value)}
+            title="Custom outline color"
+          />
+        </div>
+      )}
       <details className="form-advanced" open={!!(initial && (initial.baseline || initial.fun_factor))}>
         <summary>Stats options</summary>
         <div className="form-row">

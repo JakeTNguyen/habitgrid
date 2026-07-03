@@ -5,6 +5,7 @@ export interface Habit {
   kind?: 'habit' | 'counter'; // empty/legacy = habit; counter = goalless tracker
 
   color: string; // base hex color, shades derived from it
+  outline_color: string; // weekly super-block outline; empty = same as color
   unit: string; // optional display unit for quantity habits, e.g. "steps", "hrs"
   daily_goal: number; // e.g. 3 = do it 3 times a day, or 8000 steps
   weekly_target: number; // days per week (1-7) hitting daily_goal = week achieved

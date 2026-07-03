@@ -13,6 +13,8 @@ interface Props {
   values: Record<string, DayValue>;
   /** base color; shades are derived by mixing toward the cell background */
   color: string;
+  /** weekly super-block outline color; defaults to the base color */
+  outlineColor?: string;
   weeks: number;
   /**
    * Given the 7 date keys of a completed week, return true if the weekly
@@ -32,7 +34,7 @@ function level(ratio: number): number {
   return 1;
 }
 
-export default function ContributionGrid({ values, color, weeks, weekAchieved, onDayClick }: Props) {
+export default function ContributionGrid({ values, color, outlineColor, weeks, weekAchieved, onDayClick }: Props) {
   const cols = useMemo(() => buildWeeks(weeks), [weeks]);
   const labels = useMemo(() => monthLabels(cols), [cols]);
   const today = todayKey();
@@ -50,7 +52,10 @@ export default function ContributionGrid({ values, color, weeks, weekAchieved, o
 
   return (
     <div className="grid-scroll" ref={scrollRef}>
-      <div className="grid" style={{ '--habit-color': color } as React.CSSProperties}>
+      <div
+        className="grid"
+        style={{ '--habit-color': color, '--outline-color': outlineColor || color } as React.CSSProperties}
+      >
         <div className="grid-months">
           {labels.map((l, i) => (
             <span key={i} className="grid-month">{l ?? ''}</span>
