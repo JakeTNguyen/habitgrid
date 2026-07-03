@@ -62,6 +62,19 @@ needed on Tableau's side).
 trend | record | wrapped), r (number, opt), computed (date), pinned (bool)`.
 Life tab renders pinned/API insights above the locally computed ones.
 
+## Phase 3b — bring your own model (DONE)
+
+For push-button insights without an MCP host in the middle: users configure
+any OpenAI-compatible endpoint on the Stats tab (`ai_url`/`ai_model`/`ai_key`
+on the users collection — Ollama: `http://127.0.0.1:11434/v1`, no key).
+`POST /api/habitgrid/analyze` (user auth) builds a compact stat pack
+server-side (totals, best days, weekday averages, pairwise correlations,
+peak logging hour, devices), calls `{ai_url}/chat/completions`, parses the
+returned JSON insight array, and writes them to `insights` → Life tab.
+The model choice only affects narration quality; the math is computed here.
+Note: the server calls a user-supplied URL — fine for personal hosting,
+an SSRF consideration if this ever becomes a public multi-tenant service.
+
 ## Phase 4 — Wrapped generation
 
 Yearly (or on-demand) job: Claude-via-MCP or a script hits `/export`,

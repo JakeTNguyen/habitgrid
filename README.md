@@ -72,7 +72,11 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   correlations (incl. lagged), weekday/time-of-day patterns, device history,
   wrapped stat packs, SVG charts (line/bar/calendar-heatmap), CSV export for
   R/pandas/Tableau, and insight/entry push-back. Registered via `.mcp.json`
-  (set `HABITGRID_TOKEN`). Remaining: import UI, Wrapped story viewer.
+  (set `HABITGRID_TOKEN`). Also done: **bring-your-own-model** — configure any
+  OpenAI-compatible endpoint (Ollama/LM Studio) on the Stats tab and hit
+  "Generate insights"; `POST /api/habitgrid/analyze` builds the stat pack,
+  calls your model, and posts results to the Life tab. Remaining: import UI,
+  Wrapped story viewer.
 
 ## Offline behavior
 

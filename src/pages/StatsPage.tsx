@@ -3,6 +3,7 @@ import { isCounter, type Entry, type Habit } from '../types';
 import { computeNerdStats, EntryLite, fmt } from '../lib/stats';
 import { useAllEntries } from '../lib/useAllEntries';
 import IngestSettings from '../components/IngestSettings';
+import AiSettingsCard from '../components/AiSettingsCard';
 import LogMetaCard from '../components/LogMetaCard';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -100,6 +101,7 @@ export default function StatsPage({ habits, fallbackEntries }: Props) {
         <NerdCard key={h.id} habit={h} entries={byHabit[h.id] ?? []} />
       ))}
       {habits.length === 0 && <p className="muted">Add a habit first.</p>}
+      <AiSettingsCard />
       <IngestSettings />
       <LogMetaCard />
     </>
