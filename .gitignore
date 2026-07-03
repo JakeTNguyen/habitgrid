@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+pb/pocketbase.exe
+pb/pb_data/
+pb/CHANGELOG.md
+pb/LICENSE.md
+*.local
