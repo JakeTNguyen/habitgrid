@@ -35,7 +35,7 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [range, setRange] = useState<RangeDays>(182);
-  const [view, setView] = useState<'grid' | 'life' | 'stats'>('grid');
+  const [view, setView] = useState<'habits' | 'counters' | 'life' | 'stats'>('habits');
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(!cached);
   const [loadError, setLoadError] = useState('');
@@ -301,8 +301,11 @@ export default function App() {
             </button>
           )}
           <div className="range-picker">
-            <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')}>
-              Grid
+            <button className={view === 'habits' ? 'active' : ''} onClick={() => setView('habits')}>
+              Habits
+            </button>
+            <button className={view === 'counters' ? 'active' : ''} onClick={() => setView('counters')}>
+              Counters
             </button>
             <button className={view === 'life' ? 'active' : ''} onClick={() => setView('life')}>
               Life
@@ -311,7 +314,7 @@ export default function App() {
               Stats
             </button>
           </div>
-          {view === 'grid' && (
+          {(view === 'habits' || view === 'counters') && (
             <div className="range-picker">
               {RANGES.map((r) => (
                 <button
@@ -342,7 +345,7 @@ export default function App() {
         <StatsPage habits={habits} fallbackEntries={entries} />
       ) : (
         <>
-          {goalHabits.length > 0 && (
+          {view === 'habits' && goalHabits.length > 0 && (
             <section className="card overall">
               <header className="card-header">
                 <h3>Overall</h3>
@@ -357,7 +360,7 @@ export default function App() {
             </section>
           )}
 
-          {habits.map((h) => (
+          {(view === 'counters' ? habits.filter(isCounter) : goalHabits).map((h) => (
             <HabitCard
               key={h.id}
               habit={h}
@@ -370,12 +373,24 @@ export default function App() {
             />
           ))}
 
+          {view === 'counters' && habits.filter(isCounter).length === 0 && !adding && (
+            <p className="muted">
+              Counters track anything with a number and no goal — beers drank, coffees, pages, sneezes.
+            </p>
+          )}
+
           {adding ? (
             <section className="card">
-              <HabitForm onSave={addHabit} onCancel={() => setAdding(false)} />
+              <HabitForm
+                defaultKind={view === 'counters' ? 'counter' : 'habit'}
+                onSave={addHabit}
+                onCancel={() => setAdding(false)}
+              />
             </section>
           ) : (
-            <button className="add-habit" onClick={() => setAdding(true)}>+ Add habit</button>
+            <button className="add-habit" onClick={() => setAdding(true)}>
+              {view === 'counters' ? '+ Add counter' : '+ Add habit'}
+            </button>
           )}
         </>
       )}

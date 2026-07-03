@@ -17,13 +17,16 @@ export interface HabitFormData {
 
 interface Props {
   initial?: Habit;
+  defaultKind?: 'habit' | 'counter';
   onSave: (data: HabitFormData) => Promise<void>;
   onCancel: () => void;
 }
 
-export default function HabitForm({ initial, onSave, onCancel }: Props) {
+export default function HabitForm({ initial, defaultKind, onSave, onCancel }: Props) {
   const [name, setName] = useState(initial?.name ?? '');
-  const [kind, setKind] = useState<'habit' | 'counter'>(initial?.kind === 'counter' ? 'counter' : 'habit');
+  const [kind, setKind] = useState<'habit' | 'counter'>(
+    initial ? (initial.kind === 'counter' ? 'counter' : 'habit') : defaultKind ?? 'habit',
+  );
   const [color, setColor] = useState(initial?.color ?? SWATCHES[0]);
   const [unit, setUnit] = useState(initial?.unit ?? '');
   const [dailyGoal, setDailyGoal] = useState(initial?.daily_goal ?? 1);
