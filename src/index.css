@@ -477,6 +477,30 @@ button.link:hover { color: var(--text); }
 .insight-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .insight-list li { font-size: 0.95rem; }
 .insight-meta { color: var(--muted); font-size: 0.78rem; }
+.insight-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-right: 8px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.tag-wrapped { color: #a371f7; border-color: #a371f7; }
+.tag-correlation { color: #4493f8; border-color: #4493f8; }
+.tag-trend { color: #39d353; border-color: #39d353; }
+.tag-record { color: #e3b341; border-color: #e3b341; }
+.insight-dismiss {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  margin-left: 8px;
+  font-size: 0.8rem;
+}
+.insight-dismiss:hover { color: #f85149; }
 
 .form-advanced summary {
   cursor: pointer;

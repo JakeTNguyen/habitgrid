@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dev-dist/
+habitgrid-out/
 pb/pocketbase.exe
 pb/pb_data/
 pb/CHANGELOG.md

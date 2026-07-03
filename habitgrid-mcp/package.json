@@ -1,0 +1,16 @@
+{
+  "name": "habitgrid-mcp",
+  "version": "0.1.0",
+  "description": "MCP server exposing HabitGrid data, statistics, charts, and insight push-back",
+  "type": "module",
+  "bin": { "habitgrid-mcp": "src/index.js" },
+  "scripts": {
+    "start": "node src/index.js",
+    "smoke": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.23.8"
+  },
+  "engines": { "node": ">=18" }
+}

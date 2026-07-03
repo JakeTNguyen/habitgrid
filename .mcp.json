@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "habitgrid": {
+      "command": "node",
+      "args": ["habitgrid-mcp/src/index.js"],
+      "env": {
+        "HABITGRID_URL": "http://127.0.0.1:8090",
+        "HABITGRID_TOKEN": "${HABITGRID_TOKEN}"
+      }
+    }
+  }
+}

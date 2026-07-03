@@ -171,3 +171,132 @@ routerAdd("POST", "/api/habitgrid/ingest-batch", (e) => {
 
   return e.json(200, { ok: true, created: created, updated: updated, skipped: skipped, failed: failed, results: results });
 });
+
+// Full data export for analysis tools (R, pandas, Tableau, the MCP server):
+//
+//   GET /api/habitgrid/export?format=json|csv
+//   Header: X-Ingest-Token: <token>   (or ?token=... for tools that can't set headers)
+routerAdd("GET", "/api/habitgrid/export", (e) => {
+  const q = e.requestInfo().query || {};
+  const token = e.request.header.get("X-Ingest-Token") || String(q.token || "");
+  if (token.length < 16) return e.json(401, { error: "missing or malformed token" });
+  let user;
+  try {
+    user = e.app.findFirstRecordByFilter("users", "ingest_token = {:t}", { t: token });
+  } catch (_) {
+    return e.json(401, { error: "invalid token" });
+  }
+
+  const habits = e.app.findRecordsByFilter("habits", "user = {:u}", "created", 0, 0, { u: user.id });
+  const entries = e.app.findRecordsByFilter("entries", "user = {:u}", "date", 0, 0, { u: user.id });
+  const habitById = {};
+  for (const h of habits) habitById[h.id] = h;
+
+  if (String(q.format || "json") === "csv") {
+    const esc = (v) => {
+      const s = String(v == null ? "" : v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const lines = ["habit,kind,unit,daily_goal,weekly_target,date,count,source"];
+    for (const en of entries) {
+      const h = habitById[en.getString("habit")];
+      if (!h) continue;
+      lines.push(
+        [
+          esc(h.getString("name")),
+          esc(h.getString("kind") || "habit"),
+          esc(h.getString("unit")),
+          h.getFloat("daily_goal"),
+          h.getFloat("weekly_target"),
+          en.getString("date"),
+          en.getFloat("count"),
+          esc(en.getString("source") || "manual"),
+        ].join(","),
+      );
+    }
+    return e.string(200, lines.join("\n"));
+  }
+
+  return e.json(200, {
+    habits: habits.map((h) => ({
+      id: h.id,
+      name: h.getString("name"),
+      kind: h.getString("kind") || "habit",
+      unit: h.getString("unit"),
+      color: h.getString("color"),
+      daily_goal: h.getFloat("daily_goal"),
+      weekly_target: h.getFloat("weekly_target"),
+      baseline: h.getFloat("baseline"),
+      fun_factor: h.getFloat("fun_factor"),
+      fun_label: h.getString("fun_label"),
+      archived: h.getBool("archived"),
+    })),
+    entries: entries.map((en) => ({
+      habit: en.getString("habit"),
+      date: en.getString("date"),
+      count: en.getFloat("count"),
+      source: en.getString("source") || "manual",
+    })),
+  });
+});
+
+// Log-event metadata export (time-of-day / device / location analysis):
+//
+//   GET /api/habitgrid/events
+routerAdd("GET", "/api/habitgrid/events", (e) => {
+  const q = e.requestInfo().query || {};
+  const token = e.request.header.get("X-Ingest-Token") || String(q.token || "");
+  if (token.length < 16) return e.json(401, { error: "missing or malformed token" });
+  let user;
+  try {
+    user = e.app.findFirstRecordByFilter("users", "ingest_token = {:t}", { t: token });
+  } catch (_) {
+    return e.json(401, { error: "invalid token" });
+  }
+  const events = e.app.findRecordsByFilter("log_events", "user = {:u}", "ts", 0, 0, { u: user.id });
+  return e.json(200, {
+    events: events.map((ev) => ({
+      habit: ev.getString("habit"),
+      date: ev.getString("date"),
+      delta: ev.getFloat("delta"),
+      count_after: ev.getFloat("count_after"),
+      ts: ev.getString("ts"),
+      tz: ev.getString("tz"),
+      device: ev.getString("device"),
+      standalone: ev.getBool("standalone"),
+      online: ev.getBool("online"),
+      lat: ev.getFloat("lat"),
+      lon: ev.getFloat("lon"),
+      source: ev.getString("source") || "manual",
+    })),
+  });
+});
+
+// Push an analysis-generated insight to the Life tab:
+//
+//   POST /api/habitgrid/insight
+//   Body: { "text": "...", "tag": "correlation|trend|record|wrapped|fun", "r": 0.62 }
+routerAdd("POST", "/api/habitgrid/insight", (e) => {
+  const body = e.requestInfo().body || {};
+  const token = e.request.header.get("X-Ingest-Token") || String(body.token || "");
+  if (token.length < 16) return e.json(401, { error: "missing or malformed token" });
+  let user;
+  try {
+    user = e.app.findFirstRecordByFilter("users", "ingest_token = {:t}", { t: token });
+  } catch (_) {
+    return e.json(401, { error: "invalid token" });
+  }
+  const text = String(body.text || "").trim();
+  if (!text || text.length > 300) return e.json(400, { error: "'text' required (max 300 chars)" });
+  const tags = ["correlation", "trend", "record", "wrapped", "fun"];
+  const tag = tags.includes(body.tag) ? body.tag : "fun";
+
+  const collection = e.app.findCollectionByNameOrId("insights");
+  const rec = new Record(collection);
+  rec.set("user", user.id);
+  rec.set("text", text);
+  rec.set("tag", tag);
+  if (isFinite(Number(body.r))) rec.set("r", Number(body.r));
+  e.app.save(rec);
+  return e.json(200, { ok: true, id: rec.id });
+});

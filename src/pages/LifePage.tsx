@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import { pb } from '../lib/pb';
 import { isCounter, type Entry, type Habit } from '../types';
 import { computeStats, EntryLite, fmt } from '../lib/stats';
 import { computeInsights } from '../lib/insights';
 import { useAllEntries } from '../lib/useAllEntries';
+
+interface ApiInsight {
+  id: string;
+  text: string;
+  tag: string;
+  r?: number;
+}
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -119,16 +127,46 @@ interface Props {
 }
 
 function InsightsCard({ habits, byHabit }: { habits: Habit[]; byHabit: Record<string, EntryLite[]> }) {
-  const insights = useMemo(() => computeInsights(habits, byHabit), [habits, byHabit]);
-  if (insights.length === 0) return null;
+  const local = useMemo(() => computeInsights(habits, byHabit), [habits, byHabit]);
+  const [pushed, setPushed] = useState<ApiInsight[]>([]);
+
+  useEffect(() => {
+    pb.collection('insights')
+      .getFullList<ApiInsight>({ sort: '-created' })
+      .then(setPushed)
+      .catch(() => setPushed([]));
+  }, []);
+
+  async function dismiss(id: string) {
+    setPushed((p) => p.filter((i) => i.id !== id));
+    try {
+      await pb.collection('insights').delete(id);
+    } catch {
+      // already gone or offline — list refreshes next visit
+    }
+  }
+
+  if (local.length === 0 && pushed.length === 0) return null;
   return (
     <section className="card insights-card">
       <header className="card-header">
         <h3>🔗 Insights</h3>
-        <span className="goal-badge">same-day correlations</span>
+        <span className="goal-badge">correlations &amp; analysis</span>
       </header>
       <ul className="insight-list">
-        {insights.map((ins) => (
+        {pushed.map((ins) => (
+          <li key={ins.id} className="insight-pushed">
+            <span className={`insight-tag tag-${ins.tag || 'fun'}`}>{ins.tag || 'fun'}</span>
+            {ins.text}
+            {typeof ins.r === 'number' && ins.r !== 0 && (
+              <span className="insight-meta"> · r {ins.r.toFixed(2)}</span>
+            )}
+            <button className="insight-dismiss" title="Dismiss" onClick={() => dismiss(ins.id)}>
+              ✕
+            </button>
+          </li>
+        ))}
+        {local.map((ins) => (
           <li key={ins.text}>
             {ins.text}
             <span className="insight-meta"> · r {ins.r.toFixed(2)} over {ins.days} days</span>

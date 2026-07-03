@@ -61,13 +61,18 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   creative sources/uses brainstormed 2026-07-03: NFC tap-to-log GET endpoint,
   GitHub commit poller, SVG badge endpoint, ICS calendar feed, weather as a
   correlate series, milestone projections, lag-1 (next-day) correlations.
-- **M5 (analytics platform)**: see [docs/ANALYTICS-VISION.md](docs/ANALYTICS-VISION.md) —
-  batch ingest API (done: `POST /api/habitgrid/ingest-batch`), per-log
-  metadata events (done: `log_events` collection — time-of-day, timezone,
-  device, network state, opt-in coarse location; device history table on the
-  Stats tab), export endpoints (JSON/CSV), then a HabitGrid **MCP server** so
-  an AI can drive R/Python/Tableau over the data and push Wrapped-style
-  insights back into the Life tab via an `insights` collection.
+- **M5 (analytics platform)**: see [docs/ANALYTICS-VISION.md](docs/ANALYTICS-VISION.md).
+  Done: batch ingest API (`POST /api/habitgrid/ingest-batch`), per-log metadata
+  events (`log_events` — time-of-day, timezone, device, network state, opt-in
+  coarse location; device table on Stats), export endpoints
+  (`GET /api/habitgrid/export?format=json|csv`, `GET /api/habitgrid/events`),
+  an `insights` collection + `POST /api/habitgrid/insight` (AI findings render
+  on the Life tab with tags and dismiss), and the **MCP server** in
+  [habitgrid-mcp/](habitgrid-mcp/README.md) — 14 tools: data access,
+  correlations (incl. lagged), weekday/time-of-day patterns, device history,
+  wrapped stat packs, SVG charts (line/bar/calendar-heatmap), CSV export for
+  R/pandas/Tableau, and insight/entry push-back. Registered via `.mcp.json`
+  (set `HABITGRID_TOKEN`). Remaining: import UI, Wrapped story viewer.
 
 ## Offline behavior
 
