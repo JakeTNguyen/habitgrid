@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Habit } from '../types';
 
-const SWATCHES = ['#39d353', '#4493f8', '#a371f7', '#f778ba', '#f85149', '#ffa657', '#e3b341', '#2dd4bf'];
+export const SWATCHES = ['#39d353', '#4493f8', '#a371f7', '#f778ba', '#f85149', '#ffa657', '#e3b341', '#2dd4bf'];
 
 export interface HabitFormData {
   name: string;

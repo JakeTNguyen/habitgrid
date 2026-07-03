@@ -61,6 +61,11 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   creative sources/uses brainstormed 2026-07-03: NFC tap-to-log GET endpoint,
   GitHub commit poller, SVG badge endpoint, ICS calendar feed, weather as a
   correlate series, milestone projections, lag-1 (next-day) correlations.
+- **M5 (analytics platform)**: see [docs/ANALYTICS-VISION.md](docs/ANALYTICS-VISION.md) —
+  batch ingest API (done: `POST /api/habitgrid/ingest-batch`), export
+  endpoints (JSON/CSV), then a HabitGrid **MCP server** so an AI can drive
+  R/Python/Tableau over the data and push Wrapped-style insights back into
+  the Life tab via an `insights` collection.
 
 ## Offline behavior
 

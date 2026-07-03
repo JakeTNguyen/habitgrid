@@ -6,6 +6,7 @@ import LifePage from './pages/LifePage';
 import StatsPage from './pages/StatsPage';
 import HabitCard from './components/HabitCard';
 import HabitForm, { HabitFormData } from './components/HabitForm';
+import OverallColorEditor from './components/OverallColorEditor';
 import ContributionGrid, { DayValue } from './components/ContributionGrid';
 import { addDays, toKey } from './lib/dates';
 import {
@@ -37,6 +38,9 @@ export default function App() {
   const [range, setRange] = useState<RangeDays>(182);
   const [view, setView] = useState<'habits' | 'counters' | 'life' | 'stats'>('habits');
   const [adding, setAdding] = useState(false);
+  const [overallColor, setOverallColor] = useState('#39d353');
+  const [overallOutline, setOverallOutline] = useState('');
+  const [editingOverall, setEditingOverall] = useState(false);
   const [loading, setLoading] = useState(!cached);
   const [loadError, setLoadError] = useState('');
   const syncingRef = useRef(false);
@@ -133,6 +137,9 @@ export default function App() {
     if (authed) {
       flush();
       load();
+      const model = pb.authStore.model as { overall_color?: string; overall_outline_color?: string } | null;
+      setOverallColor(model?.overall_color || '#39d353');
+      setOverallOutline(model?.overall_outline_color || '');
     }
   }, [authed, load, flush]);
 
@@ -349,11 +356,29 @@ export default function App() {
             <section className="card overall">
               <header className="card-header">
                 <h3>Overall</h3>
-                <span className="goal-badge">avg of all habits</span>
+                <div className="card-actions">
+                  <span className="goal-badge">avg of all habits</span>
+                  <button className="icon" title="Colors" onClick={() => setEditingOverall(!editingOverall)}>
+                    ✎
+                  </button>
+                </div>
               </header>
+              {editingOverall && (
+                <OverallColorEditor
+                  color={overallColor}
+                  outline={overallOutline}
+                  onCancel={() => setEditingOverall(false)}
+                  onSaved={(c, o) => {
+                    setOverallColor(c);
+                    setOverallOutline(o);
+                    setEditingOverall(false);
+                  }}
+                />
+              )}
               <ContributionGrid
                 values={overallValues}
-                color="#39d353"
+                color={overallColor}
+                outlineColor={overallOutline || undefined}
                 weeks={weeks}
                 weekAchieved={overallWeekAchieved}
               />

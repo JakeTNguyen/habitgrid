@@ -435,6 +435,17 @@ button.link:hover { color: var(--text); }
   white-space: pre;
 }
 
+.overall-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
 .kind-toggle { display: flex; gap: 8px; }
 .kind-toggle button {
   flex: 1;
