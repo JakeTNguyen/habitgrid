@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pb } from './lib/pb';
 import type { Entry, Habit, RangeDays } from './types';
 import AuthPage from './pages/AuthPage';
+import StatsPage from './pages/StatsPage';
 import HabitCard from './components/HabitCard';
 import HabitForm, { HabitFormData } from './components/HabitForm';
 import ContributionGrid, { DayValue } from './components/ContributionGrid';
@@ -33,6 +34,7 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [range, setRange] = useState<RangeDays>(182);
+  const [view, setView] = useState<'grid' | 'stats'>('grid');
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(!cached);
   const [loadError, setLoadError] = useState('');
@@ -93,12 +95,13 @@ export default function App() {
             existing = null; // 404 — will create
           }
           const saved = existing
-            ? await pb.collection('entries').update<Entry>(existing.id, { count: op.count })
+            ? await pb.collection('entries').update<Entry>(existing.id, { count: op.count, source: 'manual' })
             : await pb.collection('entries').create<Entry>({
                 user: pb.authStore.model?.id,
                 habit: op.habit,
                 date: op.date,
                 count: op.count,
+                source: 'manual',
               });
           setEntries((es) => ({ ...es, [key]: saved }));
           setPending((p) => {
@@ -224,7 +227,7 @@ export default function App() {
       try {
         let saved: Entry;
         if (known?.id) {
-          saved = await pb.collection('entries').update<Entry>(known.id, { count: safe });
+          saved = await pb.collection('entries').update<Entry>(known.id, { count: safe, source: 'manual' });
         } else {
           try {
             saved = await pb.collection('entries').create<Entry>({
@@ -232,6 +235,7 @@ export default function App() {
               habit: habit.id,
               date,
               count: safe,
+              source: 'manual',
             });
           } catch (err) {
             if (isNetworkError(err)) throw err;
@@ -239,7 +243,7 @@ export default function App() {
             const existing = await pb
               .collection('entries')
               .getFirstListItem<Entry>(pb.filter('habit = {:h} && date = {:d}', { h: habit.id, d: date }));
-            saved = await pb.collection('entries').update<Entry>(existing.id, { count: safe });
+            saved = await pb.collection('entries').update<Entry>(existing.id, { count: safe, source: 'manual' });
           }
         }
         setEntries((es) => ({ ...es, [key]: saved }));
@@ -295,16 +299,26 @@ export default function App() {
             </button>
           )}
           <div className="range-picker">
-            {RANGES.map((r) => (
-              <button
-                key={r.days}
-                className={range === r.days ? 'active' : ''}
-                onClick={() => setRange(r.days)}
-              >
-                {r.label}
-              </button>
-            ))}
+            <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')}>
+              Grid
+            </button>
+            <button className={view === 'stats' ? 'active' : ''} onClick={() => setView('stats')}>
+              Stats
+            </button>
           </div>
+          {view === 'grid' && (
+            <div className="range-picker">
+              {RANGES.map((r) => (
+                <button
+                  key={r.days}
+                  className={range === r.days ? 'active' : ''}
+                  onClick={() => setRange(r.days)}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
           <button className="link" onClick={logout}>
             Log out
           </button>
@@ -317,6 +331,8 @@ export default function App() {
         <p className="error">
           {loadError} — is PocketBase running? <button className="link" onClick={load}>Retry</button>
         </p>
+      ) : view === 'stats' ? (
+        <StatsPage habits={habits} fallbackEntries={entries} />
       ) : (
         <>
           {habits.length > 0 && (

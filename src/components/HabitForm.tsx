@@ -9,6 +9,9 @@ export interface HabitFormData {
   unit: string;
   daily_goal: number;
   weekly_target: number;
+  baseline: number;
+  fun_factor: number;
+  fun_label: string;
 }
 
 interface Props {
@@ -23,6 +26,9 @@ export default function HabitForm({ initial, onSave, onCancel }: Props) {
   const [unit, setUnit] = useState(initial?.unit ?? '');
   const [dailyGoal, setDailyGoal] = useState(initial?.daily_goal ?? 1);
   const [weeklyTarget, setWeeklyTarget] = useState(initial?.weekly_target ?? 7);
+  const [baseline, setBaseline] = useState(initial?.baseline ?? 0);
+  const [funFactor, setFunFactor] = useState(initial?.fun_factor ?? 0);
+  const [funLabel, setFunLabel] = useState(initial?.fun_label ?? '');
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -35,6 +41,9 @@ export default function HabitForm({ initial, onSave, onCancel }: Props) {
         unit: unit.trim(),
         daily_goal: dailyGoal,
         weekly_target: weeklyTarget,
+        baseline,
+        fun_factor: funFactor,
+        fun_label: funLabel.trim(),
       });
     } finally {
       setBusy(false);
@@ -102,6 +111,43 @@ export default function HabitForm({ initial, onSave, onCancel }: Props) {
           title="Custom color"
         />
       </div>
+      <details className="form-advanced" open={!!(initial && (initial.baseline || initial.fun_factor))}>
+        <summary>Stats options</summary>
+        <div className="form-row">
+          <label>
+            Starting total
+            <input
+              type="number"
+              min={0}
+              step="any"
+              value={baseline}
+              onChange={(e) => setBaseline(Number(e.target.value))}
+            />
+            <span className="hint">before HabitGrid</span>
+          </label>
+        </div>
+        <div className="form-row">
+          <label>
+            1
+            <input
+              className="unit-input"
+              placeholder="lap around the Earth"
+              maxLength={60}
+              value={funLabel}
+              onChange={(e) => setFunLabel(e.target.value)}
+            />
+            =
+            <input
+              type="number"
+              min={0}
+              step="any"
+              value={funFactor}
+              onChange={(e) => setFunFactor(Number(e.target.value))}
+            />
+            <span className="hint">{unit || 'units'} (fun equivalence on the stats page)</span>
+          </label>
+        </div>
+      </details>
       <div className="form-actions">
         <button type="submit" disabled={busy}>{initial ? 'Save' : 'Add habit'}</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>

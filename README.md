@@ -40,8 +40,14 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   numeric entry, Docker image + compose file.
 - **M3**: deploy — run the Docker image on the server behind the reverse proxy
   at `habits.jake-nguyen.me`.
-- **M4 (stats)**: per-habit lifetime/rolling stats — totals ("steps ever walked"),
-  averages, best streaks; maybe a dedicated stats page.
+- **M4 part 1 (done)**: stats dashboard (Stats view in the header) — lifetime
+  counters with count-up animation, fun equivalences, best day / streak /
+  perfect-weeks records, weekday strength bars, seasonal averages; per-habit
+  `baseline` (pre-app total) and `fun_factor`/`fun_label` equivalence config;
+  token-authenticated ingest endpoint for automations.
+- **M4 part 2**: bulk history import (Apple Health XML / Takeout / CSV →
+  entries with `source: "import"`), "Wrapped" story mode with shareable cards,
+  cloud-API pollers (Fitbit/Oura/Strava) if a service gets picked.
 
 ## Offline behavior
 
@@ -51,6 +57,28 @@ returns 502/504, not a connection error) are queued and replayed on the browser
 `online` event, every 30s while queued, or when the header sync chip is tapped.
 Conflict policy is last-write-wins per (habit, day). Habit create/edit/delete
 still requires a connection.
+
+## Automatic tracking (ingest endpoint)
+
+`pb/pb_hooks/main.pb.js` adds a device-agnostic push endpoint so automations can
+log counts without opening the app:
+
+```
+POST /api/habitgrid/ingest
+X-Ingest-Token: <token from the Stats page>
+
+{"habit": "Steps", "count": 8432, "date": "2026-07-03"}
+```
+
+- The habit is matched by **name**; the token (generate/copy on the Stats page)
+  identifies the user. Send `date` explicitly — the server default is UTC-today.
+- Pushes mark entries `source: "api"` and **never overwrite user-entered data**
+  (`manual`, `import`, or legacy empty source) unless `"overwrite": true`.
+- Recipes: **iOS Shortcuts** — personal automation at e.g. 23:50, "Get Health
+  Sample" (steps) → "Get Contents of URL" (POST, header + JSON body).
+  **Android** — MacroDroid/Tasker HTTP Request action fed by Health Connect.
+- Note: hook changes require a PocketBase restart (the `pb_hooks` watcher is
+  unreliable on Windows).
 
 ## Docker (production)
 

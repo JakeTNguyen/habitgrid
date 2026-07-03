@@ -15,6 +15,7 @@ RUN unzip /tmp/pb.zip pocketbase -d /pb && rm /tmp/pb.zip
 
 WORKDIR /pb
 COPY pb/pb_migrations ./pb_migrations
+COPY pb/pb_hooks ./pb_hooks
 COPY --from=build /app/dist ./pb_public
 
 EXPOSE 8090
