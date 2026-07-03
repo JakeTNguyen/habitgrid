@@ -40,11 +40,14 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   numeric entry, Docker image + compose file.
 - **M3**: deploy — run the Docker image on the server behind the reverse proxy
   at `habits.jake-nguyen.me`.
-- **M4 part 1 (done)**: stats dashboard (Stats view in the header) — lifetime
-  counters with count-up animation, fun equivalences, best day / streak /
-  perfect-weeks records, weekday strength bars, seasonal averages; per-habit
-  `baseline` (pre-app total) and `fun_factor`/`fun_label` equivalence config;
-  token-authenticated ingest endpoint for automations.
+- **M4 part 1 (done)**: two stats surfaces plus ingestion groundwork.
+  **Life** (life in numbers): lifetime counters with count-up animation, fun
+  equivalences, best day / streak / perfect-weeks records, weekday strength
+  bars, seasonal averages. **Stats** (for data nerds): 7/30/90/365-day rolling
+  totals, mean/median/max/std dev, goal-hit rate, longest gap, 30-day
+  rolling-average sparkline, 6-month breakdown table; hosts the automation
+  token card. Per-habit `baseline` (pre-app total) and `fun_factor`/`fun_label`
+  equivalence config; token-authenticated ingest endpoint for automations.
 - **M4 part 2**: bulk history import (Apple Health XML / Takeout / CSV →
   entries with `source: "import"`), "Wrapped" story mode with shareable cards,
   cloud-API pollers (Fitbit/Oura/Strava) if a service gets picked.

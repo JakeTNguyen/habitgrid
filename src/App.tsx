@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pb } from './lib/pb';
 import type { Entry, Habit, RangeDays } from './types';
 import AuthPage from './pages/AuthPage';
+import LifePage from './pages/LifePage';
 import StatsPage from './pages/StatsPage';
 import HabitCard from './components/HabitCard';
 import HabitForm, { HabitFormData } from './components/HabitForm';
@@ -34,7 +35,7 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [range, setRange] = useState<RangeDays>(182);
-  const [view, setView] = useState<'grid' | 'stats'>('grid');
+  const [view, setView] = useState<'grid' | 'life' | 'stats'>('grid');
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(!cached);
   const [loadError, setLoadError] = useState('');
@@ -302,6 +303,9 @@ export default function App() {
             <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')}>
               Grid
             </button>
+            <button className={view === 'life' ? 'active' : ''} onClick={() => setView('life')}>
+              Life
+            </button>
             <button className={view === 'stats' ? 'active' : ''} onClick={() => setView('stats')}>
               Stats
             </button>
@@ -331,6 +335,8 @@ export default function App() {
         <p className="error">
           {loadError} — is PocketBase running? <button className="link" onClick={load}>Retry</button>
         </p>
+      ) : view === 'life' ? (
+        <LifePage habits={habits} fallbackEntries={entries} />
       ) : view === 'stats' ? (
         <StatsPage habits={habits} fallbackEntries={entries} />
       ) : (
