@@ -5,6 +5,7 @@ const SWATCHES = ['#39d353', '#4493f8', '#a371f7', '#f778ba', '#f85149', '#ffa65
 
 export interface HabitFormData {
   name: string;
+  kind: 'habit' | 'counter';
   color: string;
   unit: string;
   daily_goal: number;
@@ -22,6 +23,7 @@ interface Props {
 
 export default function HabitForm({ initial, onSave, onCancel }: Props) {
   const [name, setName] = useState(initial?.name ?? '');
+  const [kind, setKind] = useState<'habit' | 'counter'>(initial?.kind === 'counter' ? 'counter' : 'habit');
   const [color, setColor] = useState(initial?.color ?? SWATCHES[0]);
   const [unit, setUnit] = useState(initial?.unit ?? '');
   const [dailyGoal, setDailyGoal] = useState(initial?.daily_goal ?? 1);
@@ -37,6 +39,7 @@ export default function HabitForm({ initial, onSave, onCancel }: Props) {
     try {
       await onSave({
         name: name.trim(),
+        kind,
         color,
         unit: unit.trim(),
         daily_goal: dailyGoal,
@@ -53,45 +56,65 @@ export default function HabitForm({ initial, onSave, onCancel }: Props) {
   return (
     <form className="habit-form" onSubmit={submit}>
       <input
-        placeholder="Habit name"
+        placeholder={kind === 'counter' ? 'Counter name (e.g. Beers)' : 'Habit name'}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         autoFocus
       />
+      <div className="kind-toggle">
+        <button
+          type="button"
+          className={kind === 'habit' ? 'active' : ''}
+          onClick={() => setKind('habit')}
+        >
+          Habit <span className="hint">goals &amp; streaks</span>
+        </button>
+        <button
+          type="button"
+          className={kind === 'counter' ? 'active' : ''}
+          onClick={() => setKind('counter')}
+        >
+          Counter <span className="hint">just track a number</span>
+        </button>
+      </div>
       <div className="form-row">
-        <label>
-          Daily goal
-          <input
-            type="number"
-            min={0.1}
-            step="any"
-            value={dailyGoal}
-            onChange={(e) => setDailyGoal(Number(e.target.value))}
-          />
-        </label>
+        {kind === 'habit' && (
+          <label>
+            Daily goal
+            <input
+              type="number"
+              min={0.1}
+              step="any"
+              value={dailyGoal}
+              onChange={(e) => setDailyGoal(Number(e.target.value))}
+            />
+          </label>
+        )}
         <label>
           Unit
           <input
             className="unit-input"
-            placeholder="times"
+            placeholder={kind === 'counter' ? 'beers' : 'times'}
             maxLength={20}
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
           />
           <span className="hint">e.g. steps, hrs</span>
         </label>
-        <label>
-          Weekly target
-          <input
-            type="number"
-            min={1}
-            max={7}
-            value={weeklyTarget}
-            onChange={(e) => setWeeklyTarget(Number(e.target.value))}
-          />
-          <span className="hint">days per week</span>
-        </label>
+        {kind === 'habit' && (
+          <label>
+            Weekly target
+            <input
+              type="number"
+              min={1}
+              max={7}
+              value={weeklyTarget}
+              onChange={(e) => setWeeklyTarget(Number(e.target.value))}
+            />
+            <span className="hint">days per week</span>
+          </label>
+        )}
       </div>
       <div className="swatches">
         {SWATCHES.map((c) => (

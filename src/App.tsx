@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pb } from './lib/pb';
-import type { Entry, Habit, RangeDays } from './types';
+import { isCounter, type Entry, type Habit, type RangeDays } from './types';
 import AuthPage from './pages/AuthPage';
 import LifePage from './pages/LifePage';
 import StatsPage from './pages/StatsPage';
@@ -163,38 +163,39 @@ export default function App() {
     return out;
   }, [habits, entries, pending]);
 
-  // Overall: average completion ratio across all habits per day
+  // Overall: average completion across goal habits per day (counters have no goal)
+  const goalHabits = useMemo(() => habits.filter((h) => !isCounter(h)), [habits]);
   const overallValues = useMemo(() => {
     const out: Record<string, DayValue> = {};
-    if (habits.length === 0) return out;
+    if (goalHabits.length === 0) return out;
     const dates = new Set<string>();
-    for (const counts of Object.values(countsByHabit)) {
-      for (const date of Object.keys(counts)) dates.add(date);
+    for (const h of goalHabits) {
+      for (const date of Object.keys(countsByHabit[h.id] ?? {})) dates.add(date);
     }
     for (const date of dates) {
       let sum = 0;
       let hit = 0;
-      for (const h of habits) {
+      for (const h of goalHabits) {
         const ratio = Math.min((countsByHabit[h.id][date] ?? 0) / h.daily_goal, 1);
         sum += ratio;
         if (ratio >= 1) hit++;
       }
       out[date] = {
-        ratio: sum / habits.length,
-        label: `${hit}/${habits.length} habits done (${Math.round((sum / habits.length) * 100)}%)`,
+        ratio: sum / goalHabits.length,
+        label: `${hit}/${goalHabits.length} habits done (${Math.round((sum / goalHabits.length) * 100)}%)`,
       };
     }
     return out;
-  }, [habits, countsByHabit]);
+  }, [goalHabits, countsByHabit]);
 
-  // Overall week achieved: every habit hit its weekly target that week
+  // Overall week achieved: every goal habit hit its weekly target that week
   const overallWeekAchieved = useCallback(
     (days: string[]) =>
-      habits.length > 0 &&
-      habits.every(
+      goalHabits.length > 0 &&
+      goalHabits.every(
         (h) => days.filter((d) => (countsByHabit[h.id][d] ?? 0) >= h.daily_goal).length >= h.weekly_target,
       ),
-    [habits, countsByHabit],
+    [goalHabits, countsByHabit],
   );
 
   async function addHabit(data: HabitFormData) {
@@ -341,7 +342,7 @@ export default function App() {
         <StatsPage habits={habits} fallbackEntries={entries} />
       ) : (
         <>
-          {habits.length > 0 && (
+          {goalHabits.length > 0 && (
             <section className="card overall">
               <header className="card-header">
                 <h3>Overall</h3>

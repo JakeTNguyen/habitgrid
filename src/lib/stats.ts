@@ -1,4 +1,4 @@
-import type { Habit } from '../types';
+import { isCounter, type Habit } from '../types';
 import { addDays, startOfWeek, toKey, todayKey } from './dates';
 
 export interface EntryLite {
@@ -16,6 +16,7 @@ export interface HabitStats {
   currentStreak: number;
   perfectWeeks: number; // completed weeks meeting the weekly target
   weekdayRates: (number | null)[]; // Mon..Sun goal-hit rate, null = no data yet
+  weekdayAvgs: (number | null)[]; // Mon..Sun average count (counters: "most beers on Saturdays")
   seasonal: { season: string; avg: number; days: number }[];
 }
 
@@ -41,6 +42,7 @@ export function computeStats(habit: Habit, entries: EntryLite[]): HabitStats {
     currentStreak: 0,
     perfectWeeks: 0,
     weekdayRates: Array(7).fill(null),
+    weekdayAvgs: Array(7).fill(null),
     seasonal: [],
   };
   if (dates.length === 0) return empty;
@@ -50,19 +52,23 @@ export function computeStats(habit: Habit, entries: EntryLite[]): HabitStats {
     if (!bestDay || count > bestDay.count) bestDay = { date, count };
   }
 
-  const met = (d: string) => (byDate.get(d) ?? 0) >= habit.daily_goal;
+  // Counters have no goal: a "met" day is simply a logged day
+  const goal = isCounter(habit) ? Number.MIN_VALUE : habit.daily_goal;
+  const met = (d: string) => (byDate.get(d) ?? 0) >= goal && byDate.has(d);
 
-  // Walk every day from first log to today for streaks + weekday rates
+  // Walk every day from first log to today for streaks + weekday rates/avgs
   const first = new Date(dates[0]);
   let longestStreak = 0;
   let run = 0;
   const weekdayHit = Array(7).fill(0);
+  const weekdaySum = Array(7).fill(0);
   const weekdayTotal = Array(7).fill(0);
   for (let d = new Date(first); ; d = addDays(d, 1)) {
     const key = toKey(d);
     if (key > today) break;
     const dow = (d.getDay() + 6) % 7; // Mon=0
     weekdayTotal[dow]++;
+    weekdaySum[dow] += byDate.get(key) ?? 0;
     if (met(key)) {
       weekdayHit[dow]++;
       run++;
@@ -90,6 +96,7 @@ export function computeStats(habit: Habit, entries: EntryLite[]): HabitStats {
   }
 
   const weekdayRates = weekdayTotal.map((total, i) => (total >= 2 ? weekdayHit[i] / total : null));
+  const weekdayAvgs = weekdayTotal.map((total, i) => (total >= 2 ? weekdaySum[i] / total : null));
 
   // Seasonal averages of the raw counts (e.g. "you sleep longer in winter")
   const seasonSum = new Map<string, { sum: number; days: number }>();
@@ -114,6 +121,7 @@ export function computeStats(habit: Habit, entries: EntryLite[]): HabitStats {
     currentStreak,
     perfectWeeks,
     weekdayRates,
+    weekdayAvgs,
     seasonal,
   };
 }
@@ -154,6 +162,8 @@ export function computeNerdStats(habit: Habit, entries: EntryLite[]): NerdStats 
   const dates = [...byDate.keys()].sort();
   const today = todayKey();
   const now = new Date();
+  // Counters: "hit" simply means logged that day
+  const goal = isCounter(habit) ? Number.MIN_VALUE : habit.daily_goal;
 
   const cutoff = (days: number) => toKey(addDays(now, -(days - 1)));
   const sums = { d7: 0, d30: 0, d90: 0, d365: 0, all: 0 };
@@ -183,7 +193,7 @@ export function computeNerdStats(habit: Habit, entries: EntryLite[]): NerdStats 
       if (key > today) break;
       spanDays++;
       if (byDate.has(key)) {
-        if ((byDate.get(key) ?? 0) >= habit.daily_goal) hitDays++;
+        if ((byDate.get(key) ?? 0) >= goal) hitDays++;
         gap = 0;
       } else {
         gap++;
@@ -206,7 +216,7 @@ export function computeNerdStats(habit: Habit, entries: EntryLite[]): NerdStats 
       if (date.startsWith(key)) {
         total += count;
         daysLogged++;
-        if (count >= habit.daily_goal) hit++;
+        if (count >= goal) hit++;
       }
     }
     monthly.push({ month: key, total, daysLogged, hitDays: hit, daysElapsed });

@@ -48,9 +48,19 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   rolling-average sparkline, 6-month breakdown table; hosts the automation
   token card. Per-habit `baseline` (pre-app total) and `fun_factor`/`fun_label`
   equivalence config; token-authenticated ingest endpoint for automations.
+- **M4 part 1b (done)**: **Counters** — goalless trackers ("Beers drank"):
+  `kind` field on habits; no daily goal/weekly target/super-blocks, grid cells
+  shade relative to the personal best, Life page shows weekday *averages*
+  ("most on Saturdays") instead of goal rates, excluded from the Overall graph.
+  **Insights** — same-day Pearson correlations across all tracked series on the
+  Life page (|r| ≥ 0.4 over ≥ 14 shared days, top 5), e.g. "More Read tends to
+  mean less Beers".
 - **M4 part 2**: bulk history import (Apple Health XML / Takeout / CSV →
   entries with `source: "import"`), "Wrapped" story mode with shareable cards,
-  cloud-API pollers (Fitbit/Oura/Strava) if a service gets picked.
+  cloud-API pollers (Fitbit/Oura/Strava) if a service gets picked; candidate
+  creative sources/uses brainstormed 2026-07-03: NFC tap-to-log GET endpoint,
+  GitHub commit poller, SVG badge endpoint, ICS calendar feed, weather as a
+  correlate series, milestone projections, lag-1 (next-day) correlations.
 
 ## Offline behavior
 

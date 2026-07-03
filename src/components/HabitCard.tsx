@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Habit } from '../types';
+import { isCounter, type Habit } from '../types';
 import ContributionGrid, { DayValue } from './ContributionGrid';
 import HabitForm from './HabitForm';
 import { todayKey } from '../lib/dates';
@@ -23,19 +23,26 @@ export default function HabitCard({ habit, counts, weeks, onLog, onSet, onUpdate
   const [todayValue, setTodayValue] = useState('');
   const today = todayKey();
   const todayCount = counts[today] ?? 0;
-  const done = todayCount >= habit.daily_goal;
+  const counter = isCounter(habit);
+  const done = !counter && todayCount >= habit.daily_goal;
   const unit = habit.unit || '';
 
+  // Counters have no goal — shade relative to the personal best instead
+  const maxCount = counter ? Math.max(...Object.values(counts), 1) : 0;
   const values: Record<string, DayValue> = {};
   for (const [date, count] of Object.entries(counts)) {
-    values[date] = {
-      ratio: count / habit.daily_goal,
-      label: `${count} / ${habit.daily_goal}${unit ? ` ${unit}` : ''}`,
-    };
+    values[date] = counter
+      ? { ratio: count / maxCount, label: `${count}${unit ? ` ${unit}` : ''}` }
+      : {
+          ratio: count / habit.daily_goal,
+          label: `${count} / ${habit.daily_goal}${unit ? ` ${unit}` : ''}`,
+        };
   }
 
-  const weekAchieved = (days: string[]) =>
-    days.filter((d) => (counts[d] ?? 0) >= habit.daily_goal).length >= habit.weekly_target;
+  const weekAchieved = counter
+    ? undefined
+    : (days: string[]) =>
+        days.filter((d) => (counts[d] ?? 0) >= habit.daily_goal).length >= habit.weekly_target;
 
   function openDayEditor(date: string) {
     setEditingDay(date);
@@ -62,7 +69,9 @@ export default function HabitCard({ habit, counts, weeks, onLog, onSet, onUpdate
         <h3 style={{ color: habit.color }}>{habit.name}</h3>
         <div className="card-actions">
           <span className="goal-badge">
-            {habit.daily_goal} {unit || '×'}/day · {habit.weekly_target} d/wk
+            {counter
+              ? `counter${unit ? ` · ${unit}` : ''}`
+              : `${habit.daily_goal} ${unit || '×'}/day · ${habit.weekly_target} d/wk`}
           </span>
           <button className="icon" onClick={() => setEditing(!editing)} title="Edit">✎</button>
           <button
@@ -112,7 +121,7 @@ export default function HabitCard({ habit, counts, weeks, onLog, onSet, onUpdate
                     if (e.key === 'Escape') setTypingToday(false);
                   }}
                 />
-                {' '}/ {habit.daily_goal}
+                {!counter && <> / {habit.daily_goal}</>}
               </span>
             ) : (
               <button
@@ -124,7 +133,10 @@ export default function HabitCard({ habit, counts, weeks, onLog, onSet, onUpdate
                   setTypingToday(true);
                 }}
               >
-                {todayCount} / {habit.daily_goal}{unit ? ` ${unit}` : ''} today {done && '✓'}
+                {counter
+                  ? `${todayCount}${unit ? ` ${unit}` : ''} today`
+                  : `${todayCount} / ${habit.daily_goal}${unit ? ` ${unit}` : ''} today `}
+                {done && '✓'}
               </button>
             )}
             <button className="log-btn" onClick={() => onLog(habit, today, 1)}>+</button>

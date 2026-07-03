@@ -2,6 +2,8 @@ export interface Habit {
   id: string;
   user: string;
   name: string;
+  kind?: 'habit' | 'counter'; // empty/legacy = habit; counter = goalless tracker
+
   color: string; // base hex color, shades derived from it
   unit: string; // optional display unit for quantity habits, e.g. "steps", "hrs"
   daily_goal: number; // e.g. 3 = do it 3 times a day, or 8000 steps
@@ -23,3 +25,5 @@ export interface Entry {
 }
 
 export type RangeDays = 91 | 182 | 364; // 13 / 26 / 52 whole weeks
+
+export const isCounter = (h: Habit): boolean => h.kind === 'counter';

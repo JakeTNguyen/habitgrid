@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Entry, Habit } from '../types';
+import { isCounter, type Entry, type Habit } from '../types';
 import { computeStats, EntryLite, fmt } from '../lib/stats';
+import { computeInsights } from '../lib/insights';
 import { useAllEntries } from '../lib/useAllEntries';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -35,14 +36,18 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 function LifeCard({ habit, entries }: { habit: Habit; entries: EntryLite[] }) {
   const stats = useMemo(() => computeStats(habit, entries), [habit, entries]);
   const lifetime = useCountUp(stats.lifetime);
+  const counter = isCounter(habit);
   const unit = habit.unit || 'times';
   const eq = habit.fun_factor > 0 && habit.fun_label ? stats.lifetime / habit.fun_factor : null;
 
-  const rated = stats.weekdayRates
+  // Habits: goal-hit rate per weekday. Counters: average amount per weekday.
+  const weekdaySeries = counter ? stats.weekdayAvgs : stats.weekdayRates;
+  const rated = weekdaySeries
     .map((rate, i) => ({ rate, i }))
     .filter((x): x is { rate: number; i: number } => x.rate !== null);
   const best = rated.length >= 2 ? rated.reduce((a, b) => (b.rate > a.rate ? b : a)) : null;
   const worst = rated.length >= 2 ? rated.reduce((a, b) => (b.rate < a.rate ? b : a)) : null;
+  const barMax = rated.length ? Math.max(...rated.map((x) => x.rate), 0.0001) : 1;
   const peak = stats.seasonal.length >= 2 ? stats.seasonal.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
 
   return (
@@ -69,26 +74,32 @@ function LifeCard({ habit, entries }: { habit: Habit; entries: EntryLite[] }) {
 
       <div className="stat-tiles">
         <Tile label="best day" value={stats.bestDay ? fmt(stats.bestDay.count) : '—'} sub={stats.bestDay?.date} />
-        <Tile label="longest streak" value={`${stats.longestStreak}d`} />
-        <Tile label="current streak" value={`${stats.currentStreak}d`} />
-        <Tile label="perfect weeks" value={String(stats.perfectWeeks)} />
+        <Tile label={counter ? 'longest run' : 'longest streak'} value={`${stats.longestStreak}d`} />
+        {!counter && <Tile label="current streak" value={`${stats.currentStreak}d`} />}
+        {!counter && <Tile label="perfect weeks" value={String(stats.perfectWeeks)} />}
         <Tile label="days logged" value={String(stats.daysLogged)} />
       </div>
 
       {best && worst && best.i !== worst.i && (
         <div className="stat-weekdays">
           <div className="wd-bars">
-            {stats.weekdayRates.map((rate, i) => (
-              <div key={i} className="wd" title={rate !== null ? `${WEEKDAYS[i]}: ${Math.round(rate * 100)}%` : WEEKDAYS[i]}>
+            {weekdaySeries.map((rate, i) => (
+              <div
+                key={i}
+                className="wd"
+                title={rate !== null ? `${WEEKDAYS[i]}: ${counter ? fmt(rate) : `${Math.round(rate * 100)}%`}` : WEEKDAYS[i]}
+              >
                 <div className="wd-bar">
-                  <div className="wd-fill" style={{ height: `${Math.round((rate ?? 0) * 100)}%` }} />
+                  <div className="wd-fill" style={{ height: `${Math.round(((rate ?? 0) / (counter ? barMax : 1)) * 100)}%` }} />
                 </div>
                 <span className="wd-label">{WEEKDAYS[i][0]}</span>
               </div>
             ))}
           </div>
           <p className="stat-note">
-            strongest on {WEEKDAYS[best.i]}s ({Math.round(best.rate * 100)}%) · weakest on {WEEKDAYS[worst.i]}s ({Math.round(worst.rate * 100)}%)
+            {counter
+              ? `most on ${WEEKDAYS[best.i]}s (avg ${fmt(best.rate)}) · least on ${WEEKDAYS[worst.i]}s (avg ${fmt(worst.rate)})`
+              : `strongest on ${WEEKDAYS[best.i]}s (${Math.round(best.rate * 100)}%) · weakest on ${WEEKDAYS[worst.i]}s (${Math.round(worst.rate * 100)}%)`}
           </p>
         </div>
       )}
@@ -107,6 +118,27 @@ interface Props {
   fallbackEntries: Record<string, Entry>;
 }
 
+function InsightsCard({ habits, byHabit }: { habits: Habit[]; byHabit: Record<string, EntryLite[]> }) {
+  const insights = useMemo(() => computeInsights(habits, byHabit), [habits, byHabit]);
+  if (insights.length === 0) return null;
+  return (
+    <section className="card insights-card">
+      <header className="card-header">
+        <h3>🔗 Insights</h3>
+        <span className="goal-badge">same-day correlations</span>
+      </header>
+      <ul className="insight-list">
+        {insights.map((ins) => (
+          <li key={ins.text}>
+            {ins.text}
+            <span className="insight-meta"> · r {ins.r.toFixed(2)} over {ins.days} days</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function LifePage({ habits, fallbackEntries }: Props) {
   const { byHabit, partial } = useAllEntries(fallbackEntries);
 
@@ -117,6 +149,7 @@ export default function LifePage({ habits, fallbackEntries }: Props) {
       {partial && (
         <p className="muted small">⚡ offline — numbers computed from the last year of cached data only.</p>
       )}
+      <InsightsCard habits={habits} byHabit={byHabit} />
       {habits.map((h) => (
         <LifeCard key={h.id} habit={h} entries={byHabit[h.id] ?? []} />
       ))}

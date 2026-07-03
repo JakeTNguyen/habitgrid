@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Entry, Habit } from '../types';
+import { isCounter, type Entry, type Habit } from '../types';
 import { computeNerdStats, EntryLite, fmt } from '../lib/stats';
 import { useAllEntries } from '../lib/useAllEntries';
 import IngestSettings from '../components/IngestSettings';
@@ -20,6 +20,7 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 
 function NerdCard({ habit, entries }: { habit: Habit; entries: EntryLite[] }) {
   const s = useMemo(() => computeNerdStats(habit, entries), [habit, entries]);
+  const counter = isCounter(habit);
   const unit = habit.unit || '×';
   const hasTrend = s.spark.some((v) => v > 0);
 
@@ -27,7 +28,9 @@ function NerdCard({ habit, entries }: { habit: Habit; entries: EntryLite[] }) {
     <section className="card" style={{ '--habit-color': habit.color } as React.CSSProperties}>
       <header className="card-header">
         <h3 style={{ color: habit.color }}>{habit.name}</h3>
-        <span className="goal-badge">goal {habit.daily_goal} {unit}/day</span>
+        <span className="goal-badge">
+          {counter ? `counter${habit.unit ? ` · ${habit.unit}` : ''}` : `goal ${habit.daily_goal} ${unit}/day`}
+        </span>
       </header>
 
       <div className="stat-tiles">
@@ -43,7 +46,7 @@ function NerdCard({ habit, entries }: { habit: Habit; entries: EntryLite[] }) {
         <div className="stat-tile"><span className="stat-tile-value">{fmt(s.median)}</span><span className="stat-tile-label">median</span></div>
         <div className="stat-tile"><span className="stat-tile-value">{fmt(s.max)}</span><span className="stat-tile-label">max</span></div>
         <div className="stat-tile"><span className="stat-tile-value">{fmt(s.stddev)}</span><span className="stat-tile-label">std dev</span></div>
-        <div className="stat-tile"><span className="stat-tile-value">{Math.round(s.hitRateAll * 100)}%</span><span className="stat-tile-label">goal-hit rate</span></div>
+        <div className="stat-tile"><span className="stat-tile-value">{Math.round(s.hitRateAll * 100)}%</span><span className="stat-tile-label">{counter ? 'days logged rate' : 'goal-hit rate'}</span></div>
         <div className="stat-tile"><span className="stat-tile-value">{s.longestGap}d</span><span className="stat-tile-label">longest gap</span></div>
       </div>
 
@@ -56,7 +59,7 @@ function NerdCard({ habit, entries }: { habit: Habit; entries: EntryLite[] }) {
 
       <table className="month-table">
         <thead>
-          <tr><th>month</th><th>total</th><th>avg/logged</th><th>days hit</th><th>hit rate</th></tr>
+          <tr><th>month</th><th>total</th><th>avg/logged</th><th>{counter ? 'days logged' : 'days hit'}</th><th>{counter ? 'logged rate' : 'hit rate'}</th></tr>
         </thead>
         <tbody>
           {s.monthly.map((m) => {
