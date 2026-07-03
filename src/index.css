@@ -435,6 +435,17 @@ button.link:hover { color: var(--text); }
   white-space: pre;
 }
 
+.loc-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 10px 0;
+  cursor: pointer;
+}
+.loc-toggle input { margin-top: 2px; }
+
 .overall-editor {
   display: flex;
   flex-direction: column;

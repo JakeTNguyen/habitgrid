@@ -18,6 +18,7 @@ import {
   saveCache,
   savePending,
 } from './lib/offline';
+import { flushEvents, recordLogEvent } from './lib/logmeta';
 
 const RANGES: { label: string; days: RangeDays }[] = [
   { label: '3 months', days: 91 },
@@ -137,6 +138,7 @@ export default function App() {
     if (authed) {
       flush();
       load();
+      void flushEvents();
       const model = pb.authStore.model as { overall_color?: string; overall_outline_color?: string } | null;
       setOverallColor(model?.overall_color || '#39d353');
       setOverallOutline(model?.overall_outline_color || '');
@@ -146,7 +148,10 @@ export default function App() {
   // Reconnect triggers: browser online event + periodic retry while queued
   useEffect(() => {
     if (!authed) return;
-    const onOnline = () => flush();
+    const onOnline = () => {
+      flush();
+      void flushEvents();
+    };
     window.addEventListener('online', onOnline);
     const timer = window.setInterval(() => {
       if (Object.keys(loadPending()).length > 0) flush();
@@ -231,6 +236,9 @@ export default function App() {
       const key = `${habit.id}|${date}`;
       const safe = Math.max(0, count);
       const known = entries[key];
+      const prev = pending[key]?.count ?? known?.count ?? 0;
+      // Metadata event (time/device/tz/opt-in location) — queued, fire-and-forget
+      void recordLogEvent(habit.id, date, safe - prev, safe);
       // Optimistic: pending overrides entries in countsByHabit until the server confirms
       setPending((p) => ({ ...p, [key]: { habit: habit.id, date, count: safe } }));
       try {
@@ -275,7 +283,7 @@ export default function App() {
         }
       }
     },
-    [entries],
+    [entries, pending],
   );
 
   const log = useCallback(

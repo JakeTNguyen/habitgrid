@@ -14,6 +14,18 @@ into the Life and Stats tabs.
 - Still to do: friendly import UI (Apple Health XML / Google Takeout / CSV →
   batch endpoint with `source: "import"`).
 
+## Phase 1b — log metadata (DONE)
+
+Every in-app log action also writes a `log_events` record: delta and
+count-after, client-local timestamp with offset, timezone, device summary
+("Windows · Chrome · PWA"), full user agent, PWA-standalone flag,
+online/offline state, and opt-in coarse (~1 km) location. Events queue in
+localStorage offline and flush with the sync cycle; rows are immutable
+(no update rule). Unset lat/lon read as 0 — treat (0,0) as "not captured".
+This powers time-of-day patterns, travel/log-location maps, and
+device-history-over-time analysis. A Devices table already renders on the
+Stats tab. Ingest-API pushes don't create events yet (future option).
+
 ## Phase 2 — data out (needed before any analysis tooling)
 
 Add read endpoints to `pb_hooks` (same token auth):

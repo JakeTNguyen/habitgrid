@@ -62,10 +62,12 @@ A PWA habit tracker with GitHub-contribution-style graphs.
   GitHub commit poller, SVG badge endpoint, ICS calendar feed, weather as a
   correlate series, milestone projections, lag-1 (next-day) correlations.
 - **M5 (analytics platform)**: see [docs/ANALYTICS-VISION.md](docs/ANALYTICS-VISION.md) —
-  batch ingest API (done: `POST /api/habitgrid/ingest-batch`), export
-  endpoints (JSON/CSV), then a HabitGrid **MCP server** so an AI can drive
-  R/Python/Tableau over the data and push Wrapped-style insights back into
-  the Life tab via an `insights` collection.
+  batch ingest API (done: `POST /api/habitgrid/ingest-batch`), per-log
+  metadata events (done: `log_events` collection — time-of-day, timezone,
+  device, network state, opt-in coarse location; device history table on the
+  Stats tab), export endpoints (JSON/CSV), then a HabitGrid **MCP server** so
+  an AI can drive R/Python/Tableau over the data and push Wrapped-style
+  insights back into the Life tab via an `insights` collection.
 
 ## Offline behavior
 
