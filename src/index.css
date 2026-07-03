@@ -174,6 +174,66 @@ button.icon.danger:hover { color: #f85149; border-color: #f85149; }
 .cell.lv4 { background: var(--habit-color, var(--accent)); }
 .cell-future { opacity: 0.25; }
 .cell-today { outline: 1px solid var(--text); outline-offset: 1px; }
+.cell-clickable { cursor: pointer; }
+.cell-clickable:hover { outline: 1px solid var(--muted); outline-offset: 1px; }
+
+/* ---------- day editor + sync ---------- */
+.day-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.day-editor-date { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count-input {
+  width: 90px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 6px 8px;
+  font-size: 0.95rem;
+}
+button.mini {
+  background: var(--accent);
+  color: #04260c;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.mini.secondary {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.today-count.as-button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sync-chip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: #e3b341;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
 
 /* ---------- forms ---------- */
 .habit-form { display: flex; flex-direction: column; gap: 12px; }

@@ -20,6 +20,8 @@ interface Props {
    * consecutive achieved weeks ("super block") and breaks on missed weeks.
    */
   weekAchieved?: (days: string[]) => boolean;
+  /** When set, past/today cells become tappable (edit that day's count). */
+  onDayClick?: (date: string) => void;
 }
 
 function level(ratio: number): number {
@@ -30,7 +32,7 @@ function level(ratio: number): number {
   return 1;
 }
 
-export default function ContributionGrid({ values, color, weeks, weekAchieved }: Props) {
+export default function ContributionGrid({ values, color, weeks, weekAchieved, onDayClick }: Props) {
   const cols = useMemo(() => buildWeeks(weeks), [weeks]);
   const labels = useMemo(() => monthLabels(cols), [cols]);
   const today = todayKey();
@@ -67,11 +69,13 @@ export default function ContributionGrid({ values, color, weeks, weekAchieved }:
                 {days.map((d) => {
                   const v = values[d];
                   const future = d > today;
+                  const clickable = !future && !!onDayClick;
                   return (
                     <div
                       key={d}
-                      className={`cell lv${future ? 0 : level(v?.ratio ?? 0)}${future ? ' cell-future' : ''}${d === today ? ' cell-today' : ''}`}
+                      className={`cell lv${future ? 0 : level(v?.ratio ?? 0)}${future ? ' cell-future' : ''}${d === today ? ' cell-today' : ''}${clickable ? ' cell-clickable' : ''}`}
                       title={`${d}${v?.label ? ` — ${v.label}` : ''}`}
+                      onClick={clickable ? () => onDayClick(d) : undefined}
                     />
                   );
                 })}

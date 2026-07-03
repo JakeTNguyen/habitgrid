@@ -1,0 +1,12 @@
+services:
+  habitgrid:
+    build: .
+    image: habitgrid:latest
+    container_name: habitgrid
+    restart: unless-stopped
+    ports:
+      # host:container — change the host port if 8090 is taken
+      # (e.g. "8091:8090" on the server where rental's PocketBase uses 8090)
+      - "8090:8090"
+    volumes:
+      - ./pb_data:/pb/pb_data

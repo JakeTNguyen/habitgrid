@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pb } from './lib/pb';
 import type { Entry, Habit, RangeDays } from './types';
 import AuthPage from './pages/AuthPage';
@@ -6,6 +6,15 @@ import HabitCard from './components/HabitCard';
 import HabitForm, { HabitFormData } from './components/HabitForm';
 import ContributionGrid, { DayValue } from './components/ContributionGrid';
 import { addDays, toKey } from './lib/dates';
+import {
+  clearCache,
+  isNetworkError,
+  loadCache,
+  loadPending,
+  PendingOp,
+  saveCache,
+  savePending,
+} from './lib/offline';
 
 const RANGES: { label: string; days: RangeDays }[] = [
   { label: '3 months', days: 91 },
@@ -13,19 +22,34 @@ const RANGES: { label: string; days: RangeDays }[] = [
   { label: 'Year', days: 364 },
 ];
 
+const SYNC_RETRY_MS = 30_000;
+
 export default function App() {
   const [authed, setAuthed] = useState(pb.authStore.isValid);
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [entries, setEntries] = useState<Record<string, Entry>>({}); // "habitId|date" -> Entry
+  const cached = useMemo(() => (pb.authStore.isValid ? loadCache() : null), []);
+  const [habits, setHabits] = useState<Habit[]>(cached?.habits ?? []);
+  const [entries, setEntries] = useState<Record<string, Entry>>(cached?.entries ?? {}); // "habitId|date" -> Entry
+  const [pending, setPending] = useState<Record<string, PendingOp>>(loadPending);
+  const [offline, setOffline] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [range, setRange] = useState<RangeDays>(182);
   const [adding, setAdding] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
   const [loadError, setLoadError] = useState('');
+  const syncingRef = useRef(false);
 
   const weeks = range / 7;
+  const pendingCount = Object.keys(pending).length;
+
+  // Persist cache + queue so the app works offline next launch
+  useEffect(() => {
+    if (authed) saveCache({ habits, entries });
+  }, [authed, habits, entries]);
+  useEffect(() => {
+    savePending(pending);
+  }, [pending]);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setLoadError('');
     try {
       const since = toKey(addDays(new Date(), -366));
@@ -37,33 +61,112 @@ export default function App() {
       const map: Record<string, Entry> = {};
       for (const e of entryList) map[`${e.habit}|${e.date}`] = e;
       setEntries(map);
+      setOffline(false);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load');
+      if (isNetworkError(err)) {
+        setOffline(true); // keep whatever we have cached
+      } else {
+        setLoadError(err instanceof Error ? err.message : 'Failed to load');
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (authed) load();
-  }, [authed, load]);
+  /** Replay queued writes; abort silently if still unreachable. */
+  const flush = useCallback(async () => {
+    if (syncingRef.current) return;
+    const ops = Object.entries(loadPending());
+    if (ops.length === 0) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    try {
+      for (const [key, op] of ops) {
+        try {
+          let existing: Entry | null = null;
+          try {
+            existing = await pb
+              .collection('entries')
+              .getFirstListItem<Entry>(pb.filter('habit = {:h} && date = {:d}', { h: op.habit, d: op.date }));
+          } catch (err) {
+            if (isNetworkError(err)) throw err;
+            existing = null; // 404 — will create
+          }
+          const saved = existing
+            ? await pb.collection('entries').update<Entry>(existing.id, { count: op.count })
+            : await pb.collection('entries').create<Entry>({
+                user: pb.authStore.model?.id,
+                habit: op.habit,
+                date: op.date,
+                count: op.count,
+              });
+          setEntries((es) => ({ ...es, [key]: saved }));
+          setPending((p) => {
+            const copy = { ...p };
+            delete copy[key];
+            return copy;
+          });
+        } catch (err) {
+          if (isNetworkError(err)) return; // still offline — retry later
+          // Real API error (e.g. habit deleted elsewhere): drop the op so it doesn't loop forever
+          console.error('Dropping unsyncable op', op, err);
+          setPending((p) => {
+            const copy = { ...p };
+            delete copy[key];
+            return copy;
+          });
+        }
+      }
+      setOffline(false);
+      await load();
+    } finally {
+      syncingRef.current = false;
+      setSyncing(false);
+    }
+  }, [load]);
 
-  // Per-habit date->count maps
+  useEffect(() => {
+    if (authed) {
+      flush();
+      load();
+    }
+  }, [authed, load, flush]);
+
+  // Reconnect triggers: browser online event + periodic retry while queued
+  useEffect(() => {
+    if (!authed) return;
+    const onOnline = () => flush();
+    window.addEventListener('online', onOnline);
+    const timer = window.setInterval(() => {
+      if (Object.keys(loadPending()).length > 0) flush();
+    }, SYNC_RETRY_MS);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(timer);
+    };
+  }, [authed, flush]);
+
+  // Per-habit date->count maps (pending ops override server state)
   const countsByHabit = useMemo(() => {
     const out: Record<string, Record<string, number>> = {};
     for (const h of habits) out[h.id] = {};
     for (const e of Object.values(entries)) {
       if (out[e.habit]) out[e.habit][e.date] = e.count;
     }
+    for (const op of Object.values(pending)) {
+      if (out[op.habit]) out[op.habit][op.date] = op.count;
+    }
     return out;
-  }, [habits, entries]);
+  }, [habits, entries, pending]);
 
   // Overall: average completion ratio across all habits per day
   const overallValues = useMemo(() => {
     const out: Record<string, DayValue> = {};
     if (habits.length === 0) return out;
     const dates = new Set<string>();
-    for (const e of Object.values(entries)) dates.add(e.date);
+    for (const counts of Object.values(countsByHabit)) {
+      for (const date of Object.keys(counts)) dates.add(date);
+    }
     for (const date of dates) {
       let sum = 0;
       let hit = 0;
@@ -78,7 +181,7 @@ export default function App() {
       };
     }
     return out;
-  }, [habits, entries, countsByHabit]);
+  }, [habits, countsByHabit]);
 
   // Overall week achieved: every habit hit its weekly target that week
   const overallWeekAchieved = useCallback(
@@ -110,39 +213,73 @@ export default function App() {
     setHabits((hs) => hs.filter((h) => h.id !== habit.id));
   }
 
-  async function log(habit: Habit, date: string, delta: number) {
-    const key = `${habit.id}|${date}`;
-    const existing = entries[key];
-    const newCount = Math.max(0, (existing?.count ?? 0) + delta);
-    // Optimistic update
-    setEntries((es) => ({
-      ...es,
-      [key]: existing
-        ? { ...existing, count: newCount }
-        : { id: '', user: pb.authStore.model?.id ?? '', habit: habit.id, date, count: newCount },
-    }));
-    try {
-      if (existing?.id) {
-        const updated = await pb.collection('entries').update<Entry>(existing.id, { count: newCount });
-        setEntries((es) => ({ ...es, [key]: updated }));
-      } else {
-        const created = await pb.collection('entries').create<Entry>({
-          user: pb.authStore.model?.id,
-          habit: habit.id,
-          date,
-          count: newCount,
+  /** Set the absolute count for a habit on a date; queues the write when offline. */
+  const setCount = useCallback(
+    async (habit: Habit, date: string, count: number) => {
+      const key = `${habit.id}|${date}`;
+      const safe = Math.max(0, count);
+      const known = entries[key];
+      // Optimistic: pending overrides entries in countsByHabit until the server confirms
+      setPending((p) => ({ ...p, [key]: { habit: habit.id, date, count: safe } }));
+      try {
+        let saved: Entry;
+        if (known?.id) {
+          saved = await pb.collection('entries').update<Entry>(known.id, { count: safe });
+        } else {
+          try {
+            saved = await pb.collection('entries').create<Entry>({
+              user: pb.authStore.model?.id,
+              habit: habit.id,
+              date,
+              count: safe,
+            });
+          } catch (err) {
+            if (isNetworkError(err)) throw err;
+            // Unique (habit,date) collision — row exists but wasn't in our map
+            const existing = await pb
+              .collection('entries')
+              .getFirstListItem<Entry>(pb.filter('habit = {:h} && date = {:d}', { h: habit.id, d: date }));
+            saved = await pb.collection('entries').update<Entry>(existing.id, { count: safe });
+          }
+        }
+        setEntries((es) => ({ ...es, [key]: saved }));
+        setPending((p) => {
+          const copy = { ...p };
+          delete copy[key];
+          return copy;
         });
-        setEntries((es) => ({ ...es, [key]: created }));
+        setOffline(false);
+      } catch (err) {
+        if (isNetworkError(err)) {
+          setOffline(true); // op stays queued; flush() will replay it
+        } else {
+          console.error('Failed to save entry', err);
+          setPending((p) => {
+            const copy = { ...p };
+            delete copy[key];
+            return copy;
+          });
+        }
       }
-    } catch {
-      // Roll back on failure (offline queue comes in M3)
-      setEntries((es) => {
-        const copy = { ...es };
-        if (existing) copy[key] = existing;
-        else delete copy[key];
-        return copy;
-      });
-    }
+    },
+    [entries],
+  );
+
+  const log = useCallback(
+    (habit: Habit, date: string, delta: number) => {
+      const current = countsByHabit[habit.id]?.[date] ?? 0;
+      return setCount(habit, date, current + delta);
+    },
+    [countsByHabit, setCount],
+  );
+
+  function logout() {
+    pb.authStore.clear();
+    clearCache();
+    setHabits([]);
+    setEntries({});
+    setPending({});
+    setAuthed(false);
   }
 
   if (!authed) return <AuthPage onAuthed={() => setAuthed(true)} />;
@@ -152,6 +289,11 @@ export default function App() {
       <header className="app-header">
         <h1 className="logo">HabitGrid</h1>
         <div className="header-actions">
+          {(offline || syncing || pendingCount > 0) && (
+            <button className="sync-chip" onClick={flush} title="Tap to retry sync">
+              {syncing ? '↻ syncing…' : offline ? `⚡ offline${pendingCount ? ` · ${pendingCount} queued` : ''}` : `↻ ${pendingCount} to sync`}
+            </button>
+          )}
           <div className="range-picker">
             {RANGES.map((r) => (
               <button
@@ -163,13 +305,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button
-            className="link"
-            onClick={() => {
-              pb.authStore.clear();
-              setAuthed(false);
-            }}
-          >
+          <button className="link" onClick={logout}>
             Log out
           </button>
         </div>
@@ -205,6 +341,7 @@ export default function App() {
               counts={countsByHabit[h.id] ?? {}}
               weeks={weeks}
               onLog={log}
+              onSet={setCount}
               onUpdate={updateHabit}
               onDelete={deleteHabit}
             />
