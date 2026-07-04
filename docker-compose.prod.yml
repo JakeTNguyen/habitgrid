@@ -1,0 +1,25 @@
+# Production stack: HabitGrid (PocketBase serving the API + built SPA) behind a
+# Cloudflare Tunnel. No host ports are published — the only way in is the tunnel,
+# which makes an outbound-only connection to Cloudflare.
+#
+# Deploy with:  ./scripts/setup.sh
+# (equivalently: docker compose -f docker-compose.prod.yml up -d --build)
+
+services:
+  habitgrid:
+    build: .
+    image: habitgrid:latest
+    container_name: habitgrid
+    restart: unless-stopped
+    volumes:
+      # SQLite DB + uploads. Back this directory up.
+      - ./pb_data:/pb/pb_data
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.6.1
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - habitgrid
